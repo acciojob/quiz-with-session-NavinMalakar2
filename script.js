@@ -30,27 +30,81 @@ const questions = [
   },
 ];
 
+
+
+// References
+const questionsElement = document.getElementById("questions");
+const submitBtn = document.getElementById("submit");
+const scoreElement = document.getElementById("score");
+
+// Load progress from sessionStorage (if any)
+let userAnswers = JSON.parse(sessionStorage.getItem("progress")) || {};
+let savedScore = localStorage.getItem("score");
+
 // Display the quiz questions and choices
 function renderQuestions() {
+  questionsElement.innerHTML = ""; // clear before rendering
+
   for (let i = 0; i < questions.length; i++) {
     const question = questions[i];
     const questionElement = document.createElement("div");
-    const questionText = document.createTextNode(question.question);
-    questionElement.appendChild(questionText);
+
+    // question text
+    const qText = document.createElement("p");
+    qText.textContent = question.question;
+    questionElement.appendChild(qText);
+
+    // choices
     for (let j = 0; j < question.choices.length; j++) {
       const choice = question.choices[j];
+
+      const label = document.createElement("label");
+      label.style.display = "block";
+
       const choiceElement = document.createElement("input");
-      choiceElement.setAttribute("type", "radio");
-      choiceElement.setAttribute("name", `question-${i}`);
-      choiceElement.setAttribute("value", choice);
+      choiceElement.type = "radio";
+      choiceElement.name = `question-${i}`;
+      choiceElement.value = choice;
+
+      // restore from sessionStorage
       if (userAnswers[i] === choice) {
-        choiceElement.setAttribute("checked", true);
+        choiceElement.checked = true;
       }
-      const choiceText = document.createTextNode(choice);
-      questionElement.appendChild(choiceElement);
-      questionElement.appendChild(choiceText);
+
+      // save to sessionStorage on change
+      choiceElement.addEventListener("change", () => {
+        userAnswers[i] = choice;
+        sessionStorage.setItem("progress", JSON.stringify(userAnswers));
+      });
+
+      label.appendChild(choiceElement);
+      label.append(" " + choice);
+      questionElement.appendChild(label);
     }
+
     questionsElement.appendChild(questionElement);
   }
 }
+
+// Handle Submit
+submitBtn.addEventListener("click", () => {
+  let score = 0;
+  for (let i = 0; i < questions.length; i++) {
+    if (userAnswers[i] === questions[i].answer) {
+      score++;
+    }
+  }
+
+  scoreElement.textContent = `Your score is ${score} out of ${questions.length}.`;
+
+  // Save final score in localStorage
+  localStorage.setItem("score", score);
+});
+
+// Show saved score if exists
+if (savedScore !== null) {
+  scoreElement.textContent = `Your score is ${savedScore} out of ${questions.length}.`;
+}
+
+// Initial render
 renderQuestions();
